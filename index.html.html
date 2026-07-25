@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="حضور سامي">
+<title>حضور فريق المدرب سامي السلّامي</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  body { font-family: -apple-system, Tahoma, sans-serif; padding: 15px; background: #f0f2f5; margin: 0; }
+  
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #27ae60;
+    color: white;
+    padding: 15px 25px;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    z-index: 9999;
+    font-weight: bold;
+    display: none;
+    max-width: 90%;
+    text-align: center;
+  }
+  .toast.error { background: #e74c3c; }
+  .toast.warning { background: #f39c12; }
+  
+  .header { margin-bottom: 20px; }
+  .header-content { 
+    display: flex; 
+    align-items: center; 
+    justify-content: space-between;
+    background: white;
+    padding: 12px 15px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    position: relative;
+  }
+  .header-text { text-align: center; flex: 1; }
+  .club-name { color: #c0392b; font-size: 1.4em; font-weight: bold; margin: 0; }
+  h2 { color: #2c3e50; margin: 5px 0 0 0; font-size: 1.2em; }
+  
+  .logo-container { width: 75px; height: 75px; cursor: pointer; flex-shrink: 0; }
+  .header-logo { 
+    width: 100%; height: 100%; border-radius: 10px; object-fit: contain; 
+    border: 3px solid #c0392b; box-shadow: 0 2px 5px rgba(0,0,0,0.2); background: white; 
+  }
+  .logo-overlay { 
+    position: absolute; bottom: 5px; right: 5px; background: rgba(0,0,0,0.7); color: white; 
+    border-radius: 4px; width: 22px; height: 22px; display: flex; align-items: center; 
+    justify-content: center; font-size: 11px; border: 2px solid white; 
+  }
+
+  .player-row { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    background: white; 
+    padding: 12px; 
+    margin-bottom: 10px; 
+    border-radius: 8px; 
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    border-right: 5px solid transparent;
+  }
+  .player-row.subscription-active { border-right-color: #27ae60; }
+  .player-row.subscription-warning { border-right-color: #f39c12; }
+  .player-row.subscription-expired { border-right-color: #e74c3c; }
+  
+  .player-info { flex: 2; }
+  .player-name { font-weight: bold; font-size: 1.1em; color: #2980b9; cursor: pointer; text-decoration: underline; }
+  .subscription-badge { 
+    font-size: 0.85em; 
+    margin-top: 3px; 
+    font-weight: bold;
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .badge-active { background: #d5f5e3; color: #27ae60; }
+  .badge-warning { background: #fdebd0; color: #f39c12; }
+  .badge-expired { background: #fadbd8; color: #e74c3c; }
+  
+  .counter { font-size: 1.3em; font-weight: bold; color: #27ae60; flex: 1; text-align: center; }
+  
+  .btn { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95em; font-weight: bold; margin: 0 3px; }
+  .btn-add { background: #27ae60; color: white; }
+  .btn-sub { background: #e74c3c; color: white; }
+  .btn-delete { background: #c0392b; color: white; font-size: 0.85em; padding: 8px 10px; }
+  
+  .btn-export-pdf { background: #e74c3c; color: white; width: 100%; margin-top: 15px; padding: 12px; font-size: 1.1em; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+  .btn-add-player { background: #2980b9; color: white; width: 100%; margin-top: 10px; padding: 12px; font-size: 1.1em; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+  .btn-back { background: #34495e; color: white; width: 100%; margin-bottom: 20px; padding: 12px; font-size: 1.1em; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+  .btn-save-profile { background: #27ae60; color: white; width: 100%; margin-top: 20px; padding: 15px; font-size: 1.2em; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+  
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-half { flex: 1; padding: 12px; font-size: 0.95em; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; color: white; }
+  .btn-backup { background: #16a085; }
+  .btn-restore { background: #8e44ad; }
+  .btn-reset { background: #f39c12; }
+  .btn-clear-all { background: #7f8c8d; }
+  
+  input[type="text"], input[type="number"], input[type="date"], input[type="tel"], textarea { 
+    width: 100%; padding: 12px; margin-top: 8px; border: 1px solid #ccc; 
+    border-radius: 6px; font-size: 1em; box-sizing: border-box; 
+    font-family: -apple-system, Tahoma, sans-serif; 
+    -webkit-appearance: none;
+  }
+  textarea { height: 100px; resize: vertical; }
+  .form-group { margin-bottom: 15px; }
+  .form-group label { font-weight: bold; color: #2c3e50; display: block; margin-bottom: 5px; }
+  .section-title { color: #c0392b; font-size: 1.1em; font-weight: bold; margin-top: 20px; margin-bottom: 10px; padding-bottom: 5px; border-bottom: 2px solid #c0392b; }
+
+  .profile-container { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+  .photo-area { text-align: center; margin-bottom: 20px; }
+  .profile-photo { width: 150px; height: 150px; border-radius: 10px; object-fit: contain; border: 4px solid #c0392b; background: #eee; }
+  .upload-btn { display: inline-block; margin-top: 10px; padding: 10px 20px; background: #e74c3c; color: white; border-radius: 6px; cursor: pointer; font-size: 1em; font-weight: bold; }
+  
+  .subscription-info-box {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    border: 2px solid #ddd;
+  }
+  .subscription-info-box.active { border-color: #27ae60; background: #d5f5e3; }
+  .subscription-info-box.warning { border-color: #f39c12; background: #fdebd0; }
+  .subscription-info-box.expired { border-color: #e74c3c; background: #fadbd8; }
+  
+  @media print {
+    body { background: white; padding: 20px; }
+    .no-print, .toast { display: none !important; }
+    .print-header { text-align: center; margin-bottom: 30px; }
+    .print-header h1 { color: #c0392b; margin: 10px 0; font-size: 1.8em; }
+    .print-header h2 { color: #2c3e50; margin: 5px 0; font-size: 1.3em; }
+    .print-date { color: #555; font-size: 0.9em; margin-top: 10px; }
+    .print-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
+    .print-table th { background: #c0392b; color: white; padding: 8px; text-align: right; }
+    .print-table td { padding: 8px; border-bottom: 1px solid #ddd; vertical-align: top; }
+    .print-table tr:nth-child(even) { background: #f9f9f9; }
+    .dates-cell { font-size: 0.85em; line-height: 1.6; }
+  }
+</style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="mainView">
+    <div class="header no-print">
+      <div class="header-content">
+        <div class="header-text">
+          <div class="club-name">نادي الأهلي الصفاقسي</div>
+          <h2>فريق المدرب سامي السلّامي</h2>
+        </div>
+        <div class="logo-container" onclick="document.getElementById('logoInput').click()">
+          <img id="headerLogo" class="header-logo" alt="شعار النادي">
+          <div class="logo-overlay"></div>
+        </div>
+        <input type="file" id="logoInput" accept="image/*" style="display:none;" onchange="handleLogoUpload(event)">
+      </div>
+    </div>
+    
+    <div id="playerList" class="no-print"></div>
+    
+    <input type="text" id="newPlayerName" placeholder="اكتب اسم اللاعب الجديد هنا" class="no-print">
+    <button class="btn btn-add-player no-print" onclick="addPlayer()">+ إضافة لاعب للقائمة</button>
+    
+    <button class="btn btn-export-pdf no-print" onclick="exportPDF()">📄 تصدير التقرير (PDF)</button>
+    
+    <div class="btn-row no-print">
+      <button class="btn btn-half btn-backup" onclick="exportBackup()">💾 تصدير نسخة</button>
+      <button class="btn btn-half btn-restore" onclick="document.getElementById('restoreFile').click()">📥 استيراد نسخة</button>
+    </div>
+    <input type="file" id="restoreFile" accept=".json" style="display:none;" onchange="importBackup(event)">
+    
+    <div class="btn-row no-print">
+      <button class="btn btn-half btn-reset" onclick="resetMonth()">🔄 تصفير العدادات</button>
+      <button class="btn btn-half btn-clear-all" onclick="clearAllData()">🗑️ مسح الكل</button>
+    </div>
+  </div>
+
+  <div id="profileView" style="display:none;" class="no-print">
+    <button class="btn btn-back" onclick="closeProfile()">⬅️ رجوع للقائمة الرئيسية</button>
+    <div class="profile-container">
+      <div class="photo-area">
+        <img id="pPhotoPreview" class="profile-photo" src="" alt="صورة اللاعب">
+        <br>
+        <label class="upload-btn"> التقاط صورة بالكاميرا<input type="file" id="pPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoUpload(event)"></label>
+      </div>
+      
+      <div class="section-title"> بيانات اللاعب</div>
+      <div class="form-group"><label>الاسم واللقب:</label><input type="text" id="pName"></div>
+      <div class="form-group"><label>تاريخ الولادة:</label><input type="date" id="pBirthDate"></div>
+      <div class="form-group"><label>رقم هاتف اللاعب:</label><input type="tel" id="pPhone" placeholder="مثال: 22 123 456"></div>
+      <div class="form-group"><label>الوزن / الفئة:</label><input type="text" id="pWeight" placeholder="مثال: -70 كغ"></div>
+      <div class="form-group"><label>الحزام / المستوى:</label><input type="text" id="pBelt" placeholder="مثال: حزام أسود دان 1"></div>
+      <div class="form-group"><label>السيرة الرياضية:</label><textarea id="pBio"></textarea></div>
+      
+      <div class="section-title"> معلومات الاشتراك</div>
+      <div class="form-group">
+        <label>تاريخ بداية الاشتراك:</label>
+        <input type="date" id="pSubscriptionStart" onchange="updateSubscriptionEnd()">
+      </div>
+      <div class="form-group">
+        <label>تاريخ نهاية الاشتراك (تلقائي):</label>
+        <input type="text" id="pSubscriptionEnd" readonly style="background: #f0f0f0;">
+      </div>
+      <div id="subscriptionStatusBox" class="subscription-info-box">
+        لم يتم تحديد تاريخ بداية الاشتراك
+      </div>
+      
+      <div class="section-title">👨‍👦 بيانات الولي</div>
+      <div class="form-group"><label>اسم الولي:</label><input type="text" id="pParentName"></div>
+      <div class="form-group"><label>رقم هاتف الولي:</label><input type="tel" id="pParentPhone"></div>
+      
+      <button class="btn btn-save-profile" onclick="saveProfile()">💾 حفظ بيانات اللاعب</button>
+    </div>
+  </div>
+
+  <div id="printContent" style="display:none;">
+    <div class="print-header">
+      <h1>نادي الأهلي الصفاقسي</h1>
+      <h2>فريق المدرب سامي السلّامي - سجل الحضور الشهري</h2>
+      <div class="print-date" id="printDate"></div>
+    </div>
+    <table class="print-table">
+      <thead>
+        <tr>
+          <th>الترتيب</th>
+          <th>اسم اللاعب</th>
+          <th>عدد الحصص</th>
+          <th>تواريخ الحصص</th>
+          <th>حالة الاشتراك</th>
+        </tr>
+      </thead>
+      <tbody id="printBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    // ===== دالة عرض الرسائل =====
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast ' + type;
+      toast.style.display = 'block';
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3000);
+    }
+
+    const defaultLogoSvg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="75" height="75"><rect width="75" height="75" fill="%23eee" rx="10"/><text x="37" y="50" text-anchor="middle" font-size="32">🦅</text></svg>';
+    
+    const savedLogo = localStorage.getItem('clubLogo_sami');
+    document.getElementById('headerLogo').src = savedLogo || defaultLogoSvg;
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function addDays(dateStr, days) {
+      if (!dateStr) return '';
+      const date = new Date(dateStr);
+      date.setDate(date.getDate() + days);
+      return date.toISOString().split('T')[0];
+    }
+
+    function getDaysRemaining(endDateStr) {
+      if (!endDateStr) return null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const endDate = new Date(endDateStr);
+      const diffTime = endDate - today;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays;
+    }
+
+    function getSubscriptionStatus(endDateStr) {
+      const days = getDaysRemaining(endDateStr);
+      if (days === null) return { class: '', badge: '', text: 'غير محدد', boxClass: '' };
+      if (days < 0) return { class: 'subscription-expired', badge: 'badge-expired', text: `انتهى منذ ${Math.abs(days)} يوم`, boxClass: 'expired' };
+      if (days <= 2) return { class: 'subscription-expired', badge: 'badge-expired', text: `ينتهي خلال ${days} يوم`, boxClass: 'expired' };
+      if (days <= 7) return { class: 'subscription-warning', badge: 'badge-warning', text: `ينتهي خلال ${days} يوم`, boxClass: 'warning' };
+      return { class: 'subscription-active', badge: 'badge-active', text: `باقي ${days} يوم`, boxClass: 'active' };
+    }
+
+    function migrateOldData() {
+      const oldData = localStorage.getItem('samiPlayers');
+      if (!oldData) return [];
+      try {
+        let players = JSON.parse(oldData);
+        if (!Array.isArray(players)) return [];
+        return players.map(p => ({
+          name: p.name || '',
+          sessions: Array.isArray(p.sessions) ? p.sessions : [],
+          birthDate: p.birthDate || '',
+          phone: p.phone || '',
+          weight: p.weight || '',
+          belt: p.belt || '',
+          bio: p.bio || '',
+          photo: p.photo || '',
+          parentName: p.parentName || '',
+          parentPhone: p.parentPhone || '',
+          subscriptionStart: p.subscriptionStart || '',
+          subscriptionEnd: p.subscriptionEnd || ''
+        }));
+      } catch (e) { return []; }
+    }
+
+    let players = migrateOldData();
+    if (players.length === 0) players = [];
+    let currentPlayerIndex = -1;
+
+    function save() {
+      try {
+        localStorage.setItem('samiPlayers', JSON.stringify(players));
+        render();
+        return true;
+      } catch (e) {
+        showToast('❌ خطأ في الحفظ: ' + e.message, 'error');
+        return false;
+      }
+    }
+
+    function render() {
+      const list = document.getElementById('playerList');
+      list.innerHTML = '';
+      if (players.length === 0) {
+        list.innerHTML = '<p style="text-align:center; color:#7f8c8d; padding:20px;">لا يوجد لاعبون. أضف لاعباً جديداً للبدء!</p>';
+        return;
+      }
+      players.forEach((p, index) => {
+        const row = document.createElement('div');
+        row.className = 'player-row';
+        const status = getSubscriptionStatus(p.subscriptionEnd);
+        if (status.class) row.classList.add(status.class);
+        
+        row.innerHTML = `
+          <div class="player-info">
+            <div class="player-name" onclick="openProfile(${index})">👤 ${p.name || 'لاعب بدون اسم'}</div>
+            ${p.subscriptionEnd ? `<div class="subscription-badge ${status.badge}">${status.text}</div>` : ''}
+          </div>
+          <div class="counter">${p.sessions.length} حصص</div>
+          <div>
+            <button class="btn btn-sub" onclick="removeSession(${index})">-</button>
+            <button class="btn btn-add" onclick="addSession(${index})">+ حصة</button>
+            <button class="btn btn-delete" onclick="deletePlayer(${index})">حذف</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function addSession(index) {
+      const today = new Date().toISOString().split('T')[0];
+      players[index].sessions.push(today);
+      save();
+    }
+
+    function removeSession(index) {
+      if (players[index].sessions.length > 0) {
+        players[index].sessions.pop();
+        save();
+      }
+    }
+
+    function addPlayer() {
+      const nameInput = document.getElementById('newPlayerName');
+      const name = nameInput.value.trim();
+      if (name) {
+        players.push({ 
+          name: name, sessions: [], birthDate: "", phone: "", weight: "", 
+          belt: "", bio: "", photo: "", parentName: "", parentPhone: "",
+          subscriptionStart: "", subscriptionEnd: ""
+        });
+        nameInput.value = '';
+        if (save()) {
+          showToast('✅ تمت إضافة اللاعب بنجاح');
+        }
+      } else { 
+        showToast('⚠️ الرجاء كتابة اسم اللاعب أولاً', 'warning'); 
+      }
+    }
+
+    function deletePlayer(index) {
+      if(confirm('هل أنت متأكد من حذف اللاعب "' + players[index].name + '"؟')) {
+        players.splice(index, 1);
+        save();
+        showToast('🗑️ تم حذف اللاعب');
+      }
+    }
+
+    function resetMonth() {
+      if(confirm('هل أنت متأكد من تصفير جميع العدادات (مسح جميع التواريخ)؟')) {
+        players.forEach(p => p.sessions = []);
+        save();
+        showToast('🔄 تم تصفير العدادات');
+      }
+    }
+
+    function clearAllData() {
+      if(confirm('⚠️ تحذير: سيتم مسح جميع البيانات نهائياً! هل أنت متأكد؟')) {
+        if(confirm('تأكيد أخير: لا يمكن التراجع. هل تريد المتابعة؟')) {
+          localStorage.removeItem('samiPlayers');
+          localStorage.removeItem('clubLogo_sami');
+          players = []; 
+          document.getElementById('headerLogo').src = defaultLogoSvg;
+          render();
+          showToast('تم مسح جميع البيانات');
+        }
+      }
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const img = new Image();
+          img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 200; canvas.height = 200;
+            ctx.drawImage(img, 0, 0, 200, 200);
+            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            document.getElementById('headerLogo').src = compressedDataUrl;
+            try {
+              localStorage.setItem('clubLogo_sami', compressedDataUrl);
+              showToast('✅ تم تحديث الشعار');
+            } catch (e) {
+              showToast('❌ خطأ في حفظ الشعار', 'error');
+            }
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function exportBackup() {
+      if (players.length === 0) { showToast('لا توجد بيانات!', 'warning'); return; }
+      const backupData = { version: "3.0", exportDate: new Date().toISOString(), appName: "حضور فريق المدرب سامي", players: players };
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `نسخة_احتياطية_المدرب_سامي_${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('✅ تم التصدير بنجاح');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const backupData = JSON.parse(e.target.result);
+          if (!backupData.players || !Array.isArray(backupData.players)) { 
+            showToast('الملف غير صالح!', 'error'); 
+            return; 
+          }
+          if(confirm(` تم العثور على ${backupData.players.length} لاعب. هل تريد الاستيراد؟`)) {
+            players = backupData.players.map(p => ({
+              name: p.name || '', 
+              sessions: Array.isArray(p.sessions) ? p.sessions : [],
+              birthDate: p.birthDate || '', phone: p.phone || '', weight: p.weight || '', 
+              belt: p.belt || '', bio: p.bio || '', photo: p.photo || '', 
+              parentName: p.parentName || '', parentPhone: p.parentPhone || '',
+              subscriptionStart: p.subscriptionStart || '',
+              subscriptionEnd: p.subscriptionEnd || ''
+            }));
+            save();
+            showToast('✅ تم الاستيراد بنجاح!');
+          }
+        } catch (err) { 
+          showToast('❌ خطأ: ' + err.message, 'error'); 
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function updateSubscriptionEnd() {
+      const startDate = document.getElementById('pSubscriptionStart').value;
+      const endDateInput = document.getElementById('pSubscriptionEnd');
+      const statusBox = document.getElementById('subscriptionStatusBox');
+      
+      if (startDate) {
+        const endDate = addDays(startDate, 30);
+        endDateInput.value = formatDate(endDate);
+        const status = getSubscriptionStatus(endDate);
+        statusBox.className = `subscription-info-box ${status.boxClass}`;
+        statusBox.innerHTML = `
+          <strong>بداية الاشتراك:</strong> ${formatDate(startDate)}<br>
+          <strong>نهاية الاشتراك:</strong> ${formatDate(endDate)}<br>
+          <strong>الحالة:</strong> ${status.text}
+        `;
+      } else {
+        endDateInput.value = '';
+        statusBox.className = 'subscription-info-box';
+        statusBox.innerHTML = 'لم يتم تحديد تاريخ بداية الاشتراك';
+      }
+    }
+
+    function openProfile(index) {
+      currentPlayerIndex = index;
+      const p = players[index];
+      document.getElementById('pName').value = p.name || '';
+      document.getElementById('pBirthDate').value = p.birthDate || '';
+      document.getElementById('pPhone').value = p.phone || '';
+      document.getElementById('pWeight').value = p.weight || '';
+      document.getElementById('pBelt').value = p.belt || '';
+      document.getElementById('pBio').value = p.bio || '';
+      document.getElementById('pParentName').value = p.parentName || '';
+      document.getElementById('pParentPhone').value = p.parentPhone || '';
+      document.getElementById('pSubscriptionStart').value = p.subscriptionStart || '';
+      updateSubscriptionEnd();
+      document.getElementById('pPhotoPreview').src = p.photo || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150"><rect width="150" height="150" fill="%23ddd" rx="10"/><text x="75" y="85" text-anchor="middle" font-size="50">👤</text></svg>';
+      document.getElementById('mainView').style.display = 'none';
+      document.getElementById('profileView').style.display = 'block';
+      window.scrollTo(0, 0);
+    }
+
+    function closeProfile() {
+      document.getElementById('profileView').style.display = 'none';
+      document.getElementById('mainView').style.display = 'block';
+      currentPlayerIndex = -1;
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const img = new Image();
+          img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 200; canvas.height = 200;
+            ctx.drawImage(img, 0, 0, 200, 200);
+            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+            document.getElementById('pPhotoPreview').src = compressedDataUrl;
+            players[currentPlayerIndex].photo = compressedDataUrl;
+            if (save()) {
+              showToast('✅ تم حفظ الصورة');
+            }
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function saveProfile() {
+      if (currentPlayerIndex === -1) {
+        showToast('❌ خطأ: لم يتم اختيار لاعب', 'error');
+        return;
+      }
+      
+      const name = document.getElementById('pName').value.trim();
+      if (!name) {
+        showToast('⚠️ الرجاء كتابة اسم اللاعب', 'warning');
+        return;
+      }
+      
+      try {
+        players[currentPlayerIndex].name = name;
+        players[currentPlayerIndex].birthDate = document.getElementById('pBirthDate').value;
+        players[currentPlayerIndex].phone = document.getElementById('pPhone').value.trim();
+        players[currentPlayerIndex].weight = document.getElementById('pWeight').value.trim();
+        players[currentPlayerIndex].belt = document.getElementById('pBelt').value.trim();
+        players[currentPlayerIndex].bio = document.getElementById('pBio').value.trim();
+        players[currentPlayerIndex].parentName = document.getElementById('pParentName').value.trim();
+        players[currentPlayerIndex].parentPhone = document.getElementById('pParentPhone').value.trim();
+        players[currentPlayerIndex].subscriptionStart = document.getElementById('pSubscriptionStart').value;
+        
+        const startDate = document.getElementById('pSubscriptionStart').value;
+        if (startDate) {
+          players[currentPlayerIndex].subscriptionEnd = addDays(startDate, 30);
+        } else {
+          players[currentPlayerIndex].subscriptionEnd = '';
+        }
+        
+        if (save()) {
+          showToast('✅ تم حفظ بيانات اللاعب بنجاح');
+          setTimeout(() => {
+            closeProfile();
+          }, 800);
+        }
+      } catch (error) {
+        showToast('❌ خطأ: ' + error.message, 'error');
+        console.error('Error:', error);
+      }
+    }
+
+    function exportPDF() {
+      if (players.length === 0) { showToast('لا يوجد لاعبون!', 'warning'); return; }
+      const tbody = document.getElementById('printBody');
+      tbody.innerHTML = '';
+      players.forEach((p, index) => {
+        const datesFormatted = p.sessions.map(formatDate).join('، ');
+        const status = getSubscriptionStatus(p.subscriptionEnd);
+        tbody.innerHTML += `
+          <tr>
+            <td>${index + 1}</td>
+            <td>${p.name}</td>
+            <td>${p.sessions.length}</td>
+            <td class="dates-cell">${datesFormatted || '-'}</td>
+            <td>${p.subscriptionEnd ? status.text : '-'}</td>
+          </tr>
+        `;
+      });
+      document.getElementById('printDate').innerText = 'تاريخ التقرير: ' + new Date().toLocaleDateString('ar-TN', { year: 'numeric', month: 'long', day: 'numeric' });
+      document.getElementById('printContent').style.display = 'block';
+      document.querySelectorAll('.no-print').forEach(el => el.style.display = 'none');
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          document.getElementById('printContent').style.display = 'none';
+          document.querySelectorAll('.no-print').forEach(el => el.style.display = '');
+        }, 2000);
+      }, 500);
+    }
+
+    render();
+  </script>
+</body>
+</html>
